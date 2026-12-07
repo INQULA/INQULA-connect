@@ -39,10 +39,11 @@ The **INQULA MCP** application must be approved in your Entra directory. This ha
 the whole organisation, and applies to both options.
 
 Most organisations let it happen on first sign-in. If your tenant blocks user consent — many do —
-an administrator can approve it in advance:
+an administrator can approve it in advance. Your INQULA contact provides the INQULA MCP client ID,
+which is used here and in the settings below:
 
 ```
-https://login.microsoftonline.com/<your-tenant-id>/adminconsent?client_id=4bd6bd82-0630-4d49-ab73-f2c3b69396c9
+https://login.microsoftonline.com/<your-tenant-id>/adminconsent?client_id=<INQULA MCP client ID>
 ```
 
 The app asks for `openid`, `profile`, `offline_access` and `access_as_user` — sign in, stay signed
@@ -68,12 +69,12 @@ registration** → **New OAuth connection**, signed in with an account in your o
 | Base URL | `https://ai.inqula.com` |
 | Restrict usage by organization | **My organization only** |
 | Restrict usage by Teams app | **Any Teams app** |
-| Client ID | `4bd6bd82-0630-4d49-ab73-f2c3b69396c9` |
+| Client ID | *provided by your INQULA contact* |
 | Client secret | *provided by your Inqula contact* |
 | Authorization endpoint | `https://login.microsoftonline.com/<your-tenant-id>/oauth2/v2.0/authorize` |
 | Token endpoint | `https://login.microsoftonline.com/<your-tenant-id>/oauth2/v2.0/token` |
 | Refresh endpoint | Same as the token endpoint |
-| Scope | `api://4bd6bd82-0630-4d49-ab73-f2c3b69396c9/access_as_user,openid,profile,offline_access` |
+| Scope | `api://<INQULA MCP client ID>/access_as_user,openid,profile,offline_access` |
 | Enable Proof Key for Code Exchange (PKCE) | **On** |
 | Client password authentication method | **Request body parameters** (the default) |
 
@@ -159,12 +160,12 @@ Protocol**.
 | Server URL | `https://ai.inqula.com/t/<your-route-id>/mcp` |
 | Authentication | **OAuth 2.0** |
 | Configuration type | **Manual** |
-| Client ID | `4bd6bd82-0630-4d49-ab73-f2c3b69396c9` |
+| Client ID | *provided by your INQULA contact* |
 | Client secret | *provided by your Inqula contact* |
 | Authorization URL | `https://login.microsoftonline.com/<your-tenant-id>/oauth2/v2.0/authorize` |
 | Token URL | `https://login.microsoftonline.com/<your-tenant-id>/oauth2/v2.0/token` |
 | Refresh URL | `.` — a single period |
-| Scopes | `api://4bd6bd82-0630-4d49-ab73-f2c3b69396c9/access_as_user openid profile` |
+| Scopes | `api://<INQULA MCP client ID>/access_as_user openid profile` |
 
 Four of these trip people up.
 

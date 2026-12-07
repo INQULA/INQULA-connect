@@ -39,10 +39,11 @@ The **INQULA MCP** application must be approved in your Entra directory. This ha
 the whole organisation, and must be done by a Global Administrator, Cloud Application
 Administrator or Application Administrator.
 
-Approve it **in advance**, before any user tries to connect, by opening:
+Approve it **in advance**, before any user tries to connect, by opening the link below. Your
+INQULA contact provides the INQULA MCP client ID, together with your route ID.
 
 ```
-https://login.microsoftonline.com/<your-tenant-id>/adminconsent?client_id=4bd6bd82-0630-4d49-ab73-f2c3b69396c9
+https://login.microsoftonline.com/<your-tenant-id>/adminconsent?client_id=<INQULA MCP client ID>
 ```
 
 Sign in as the administrator and accept. The app then appears under **Enterprise applications**
@@ -90,7 +91,7 @@ connect.
 | URL | `https://ai.inqula.com/t/<your-route-id>/mcp` |
 | Authentication | *Always required* — Claude detects this |
 | OAuth client | *Use your own OAuth client* — Claude detects this too |
-| Client ID | `4bd6bd82-0630-4d49-ab73-f2c3b69396c9` |
+| Client ID | *provided by your INQULA contact* |
 | Client secret | **leave empty** |
 
 Two fields decide whether this works.
@@ -104,8 +105,9 @@ using PKCE, so no secret is used — entering anything there makes the sign-in f
 confidential is handed out, and nothing is shared between customers.
 
 A client ID is still required because Microsoft Entra does not support automatic client
-registration. Claude detects this and points you at the same option. The client ID is public
-information: it names the application, it grants nothing.
+registration. Claude detects this and points you at the same option. The client ID names the
+application and grants nothing on its own. INQULA shares it with customers directly rather than
+publishing it.
 
 ### Step 4 — Sign in
 
@@ -204,7 +206,7 @@ approval link above.
 (Step 2) and this user is not in the assigned group. Add them in Entra.
 
 **"Authorization failed"** — nearly always the address. Check that it contains
-`/t/<your-route-id>` and that the client ID is exactly the one above. If you entered a client
+`/t/<your-route-id>` and that the client ID is exactly the one your INQULA contact provided. If you entered a client
 secret, remove it: Claude does not use one, and supplying one makes the sign-in fail.
 
 **"Method Not Allowed" in a browser** — expected. The address is not a web page; it is an endpoint
