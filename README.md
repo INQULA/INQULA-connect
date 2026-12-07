@@ -6,7 +6,8 @@ INQULA supports two identity models.
 ### Microsoft Entra ID
 For organisations using Microsoft Entra ID.
 Users sign in with their existing work accounts, and INQULA can synchronise users from the organisation's directory.
-User synchronisation can include all relevant users or be limited to selected Entra ID groups.
+User synchronisation can include all users or be limited to one Entra ID group.
+The organisation approves INQULA's applications in its directory and creates one application for user synchronisation. See [Identity/entra_id.md](Identity/entra_id.md).
 ## INQULA External ID
 For organisations that do not use Microsoft Entra ID, or where a direct directory integration is not required.
 INQULA provides authentication through Microsoft Entra External ID.
@@ -27,7 +28,7 @@ Available skills are published in the skills directory.
 ```INQULA-connect/
 ├── README.md
 ├── SECURITY.md
-├── identity/
+├── Identity/
 │   ├── entra_id.md
 │   └── system_to_system.md
 ├── ai/
