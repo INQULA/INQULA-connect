@@ -99,8 +99,8 @@ Two fields decide whether this works.
 own customer directory, where your work account does not exist, and the sign-in fails with a
 generic authorization error.
 
-**The client secret field must stay empty.** The application is registered as a public client
-using PKCE, so it has no secret at all — entering anything there makes the sign-in fail. Nothing
+**The client secret field must stay empty.** Claude connects to the application as a public client
+using PKCE, so no secret is used — entering anything there makes the sign-in fail. Nothing
 confidential is handed out, and nothing is shared between customers.
 
 A client ID is still required because Microsoft Entra does not support automatic client
@@ -205,7 +205,7 @@ approval link above.
 
 **"Authorization failed"** — nearly always the address. Check that it contains
 `/t/<your-route-id>` and that the client ID is exactly the one above. If you entered a client
-secret, remove it: the app does not use one, and supplying one makes the sign-in fail.
+secret, remove it: Claude does not use one, and supplying one makes the sign-in fail.
 
 **"Method Not Allowed" in a browser** — expected. The address is not a web page; it is an endpoint
 Claude talks to. This message means the server is reachable.

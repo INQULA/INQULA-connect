@@ -23,11 +23,11 @@ With this model, users authenticate with their existing work account. The custom
 |---|---|---|---|---|
 | 1 | **INQULA sign-in application** | INQULA (multi-tenant) | Grants admin consent once (Step 2) | Always |
 | 2 | **Customer synchronization application** | The customer (single tenant) | Creates the app and sends its client secret to INQULA (Steps 3–5) | Always |
-| 3 | **INQULA MCP** | INQULA (multi-tenant) | Grants admin consent once | Only when AI assistants are used. See [Connecting Claude](../ai/claude.md) and [Connecting Microsoft Copilot](../ai/copilot.md) |
+| 3 | **INQULA MCP** | INQULA (multi-tenant) | Grants admin consent once. Claude connects as a public client without a secret; Microsoft Copilot needs a client secret, which INQULA issues | Only when AI assistants are used. See [Connecting Claude](../ai/claude.md) and [Connecting Microsoft Copilot](../ai/copilot.md) |
 
 The customer does not create the INQULA sign-in application or INQULA MCP; they are INQULA's applications and only need the customer's approval. INQULA uses the synchronization application to read the users and, where applicable, the group membership required for synchronization through Microsoft Graph. It uses Microsoft Graph **application permissions** and does not require an interactive user.
 
-Integrations between INQULA and the customer's own business systems are described separately in [system_to_system.md](system_to_system.md). They do not require the customer to hand over a secret.
+Integrations between INQULA and the customer's own business systems use a fourth application, **INQULA Integrations**, which is approved only when such an integration is set up. It is described in [system_to_system.md](system_to_system.md). It does not require the customer to create an application or hand over a secret.
 
 ## Select the synchronization scope
 

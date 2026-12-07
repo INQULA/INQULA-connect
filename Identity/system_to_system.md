@@ -81,13 +81,14 @@ No password or key is exchanged in either direction.
 
 ## INQULA's own credential
 
-- INQULA proves its own identity with a **certificate** held in INQULA's Azure Key Vault. It is
-  not a password and it is never sent to the customer. It is rotated before expiry.
+- INQULA proves its own identity with a **federated credential** bound to the managed identity
+  that INQULA's backend runs as in Azure. No secret or certificate is stored anywhere, so there is
+  nothing to leak, hand over or rotate.
 - The credential is the same for all customers; what it can reach in each customer is decided by
   that customer. It gives no access to a customer who has not granted INQULA access, and each
   customer can cut it off on its own.
-- INQULA's target is a federated credential bound to INQULA's managed identity in Azure, so that
-  no secret or certificate needs to be stored at all.
+- Test and production use separate applications and separate managed identities, so access
+  granted to INQULA's test environment cannot be used from production, or the other way round.
 
 ## Logging and revocation
 
@@ -105,22 +106,29 @@ No password or key is exchanged in either direction.
 ## How it works
 
 ```
-INQULA (runs in INQULA's Azure environment)
-   │ 1. requests a token from the CUSTOMER'S Entra ID
+INQULA (runs in INQULA's Azure environment, as a managed identity)
+   │ 1. requests a token from the CUSTOMER'S Entra ID, proving its identity
+   │    with the federated credential (no secret)
    ▼
-Customer's Microsoft Entra ID          issues a short-lived token on behalf of the
-   │                                   INQULA application in the customer's tenant
+Customer's Microsoft Entra ID          issues a short-lived token for the
+   │                                   INQULA Integrations application in the customer's tenant
    │ 2. token
    ▼
 Customer's business system             validates the token and gives INQULA only the
                                        access the customer has granted
 ```
 
-INQULA uses the **INQULA application** that the customer has already approved for signing in to
-the INQULA Portal (see [entra_id.md](entra_id.md)). In the customer's
-directory the application has its own identity (service principal). That identity is what the
-business system recognises as INQULA. The token is obtained with the OAuth 2.0 *client
-credentials* flow; no user is involved.
+INQULA uses a dedicated multi-tenant application, **INQULA Integrations**, for all integrations
+with the customer's business systems. It is separate from the application your users sign in with
+and from INQULA MCP (see [entra_id.md](entra_id.md)), so integration and sign-in can be granted
+and revoked independently. One application covers all business systems at a customer; there is
+not one per system. INQULA provides the application ID; test and production have separate
+applications.
+
+The customer only approves the application. It does not create an application, and it does not
+create or hand over a secret. In the customer's directory the application gets its own identity
+(service principal). That identity is what the business system recognises as INQULA. The token is
+obtained with the OAuth 2.0 *client credentials* flow; no user is involved.
 
 Azure Event Hubs, Azure Service Bus and managed Kafka services such as Confluent Cloud accept
 Entra ID tokens. A self-hosted Kafka cluster can be configured to accept them.
@@ -141,11 +149,12 @@ INQULA accepts it only if it was issued by that customer's tenant for INQULA.
 | Action | Effect |
 |---|---|
 | Remove INQULA's access in the business system | Stops the integration. Sign-in to INQULA is unaffected |
-| Remove INQULA's application role assignment (step 3 below) | Stops the integration where *Assignment required* is set. Sign-in is unaffected |
-| Disable the INQULA enterprise application in Entra ID | Stops **both** the integration and your users' sign-in to INQULA |
+| Remove INQULA's application role assignment (step 4 below) | Stops the integration where *Assignment required* is set. Sign-in is unaffected |
+| Disable or delete the **INQULA Integrations** enterprise application in Entra ID | Stops all integrations with your business systems. Sign-in to INQULA and INQULA MCP are unaffected |
 
-Personal guest accounts of INQULA staff in your directory are separate from the application and
-must be removed separately if you want to remove all INQULA access.
+Sign-in and INQULA MCP are separate applications with their own consent; see
+[entra_id.md](entra_id.md). Personal guest accounts of INQULA staff in your directory are separate
+from all of these and must be removed separately if you want to remove all INQULA access.
 
 ## How to get started
 
@@ -153,18 +162,29 @@ Do this in a test or sandbox environment first, then repeat in production.
 
 **In Microsoft Entra ID**
 
-1. Go to **Enterprise applications** and find the INQULA application. It is present if your users
-   already sign in to INQULA with their work accounts.
-2. Open it and note its **Object ID** (not *Application ID*). This is INQULA's identity in your
-   directory.
-3. If the business system (API or messaging service) defines an application role for
-   integrations in Entra ID, assign it to the INQULA application. This cannot be done in the Entra
-   admin center; use Microsoft Graph PowerShell:
+1. Add the **INQULA Integrations** application to your directory, with the application ID INQULA
+   provides for the environment (test or production). Either grant admin consent through the
+   link INQULA sends you, or run:
+
+   ```bash
+   az ad sp create --id <INQULA Integrations application ID>
+   ```
+
+   The application asks for no Microsoft Graph permissions. It is not the application your users
+   sign in with, and it is not present until you add it.
+2. Go to **Enterprise applications**, open **INQULA Integrations** and note its **Object ID**
+   (not *Application ID*). This is INQULA's identity in your directory; business systems often
+   call it the *subject*.
+3. Send INQULA your **directory (tenant) ID**, so that INQULA requests tokens from your Entra ID.
+   The Object ID is not secret, but it is your business system that needs it (step 5).
+4. If the business system (API or messaging service) defines an application role for
+   integrations in Entra ID, assign it to the INQULA Integrations application. This cannot be
+   done in the Entra admin center; use Microsoft Graph PowerShell:
 
    ```powershell
    Connect-MgGraph -Scopes "AppRoleAssignment.ReadWrite.All","Application.Read.All"
 
-   $inqula = Get-MgServicePrincipal -Filter "appId eq '<INQULA application ID>'"
+   $inqula = Get-MgServicePrincipal -Filter "appId eq '<INQULA Integrations application ID>'"
    $api    = Get-MgServicePrincipal -Filter "appId eq '<business system API application ID>'"
    $role   = $api.AppRoles | Where-Object { $_.Value -eq '<application role value>' }
 
@@ -178,25 +198,29 @@ Do this in a test or sandbox environment first, then repeat in production.
 
 **In the business system**
 
-4. Grant INQULA's identity from step 2 access to the business system, with a dedicated,
-   least-privilege role as described above: in an API, a dedicated role; in a messaging service,
-   permissions on the agreed topics or queues only. How this is done depends on the business
-   system; consult its documentation or supplier.
-5. For a messaging service, agree with INQULA how the service is reached over the network.
+5. Register INQULA as a client in the business system: the **INQULA Integrations application ID**
+   as client ID and the **Object ID** from step 2 as subject. Grant it a dedicated,
+   least-privilege role as described above: in an API, a read role for the agreed use; in a
+   messaging service, permissions on the agreed topics or queues only. Where the business system
+   also limits access to parts of the data (for example per client or creditor), grant access to
+   the relevant parts too: a role alone is often not enough. How this is done depends on the
+   business system; consult its documentation or supplier.
+6. For a messaging service, agree with INQULA how the service is reached over the network.
 
 **Verify**
 
-6. INQULA runs a health check that obtains a token from your Entra ID and makes one harmless
-   read-only call or connection:
+7. INQULA runs a health check that obtains a token from your Entra ID and makes harmless
+   read-only calls:
 
    | Result | Meaning |
    |---|---|
-   | Entra ID refuses to issue a token | Consent or application role is missing (step 3) |
-   | The business system rejects the token | INQULA's identity has not been granted access (step 4) |
-   | The business system refuses the call | The granted access is too narrow for the agreed use (step 4) |
-   | Success | The integration works |
+   | Entra ID refuses to issue a token | The application is not added, the tenant ID is wrong, or an application role is missing (steps 1, 3, 4) |
+   | The business system rejects the token | The client ID or subject is not registered, or the subject is the wrong Object ID (step 5) |
+   | The business system refuses the call | The granted role or data access is too narrow for the agreed use (step 5) |
+   | Success | The integration works. Where the business system can report it, the health check also shows the permissions INQULA was granted, so you can check that they are no broader than agreed |
 
-7. When the test environment works, repeat steps 1–6 in production.
+8. When the test environment works, repeat steps 1–7 in production with the production
+   application ID.
 
 ---
 
